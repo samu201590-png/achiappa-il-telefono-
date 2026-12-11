@@ -1,0 +1,1463 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Acchiappa il telefono! — Il gioco di Dino</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e4efeb;
+        --bg-dot: #c9ddd6;
+        --card: #ffffff;
+        --card-soft: #f2f7f4;
+        --ink: #14313d;
+        --ink-soft: #4c6872;
+        --line: #cfdfd8;
+        --coral: #ff6b4a;
+        --coral-dark: #e04e2e;
+        --yellow: #ffc53d;
+        --mint: #17a398;
+        --stage-edge: #0d2b3a;
+        --shadow: 0 18px 40px rgba(16, 52, 64, 0.16);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a1c28;
+          --bg-dot: #12303f;
+          --card: #122c3c;
+          --card-soft: #0f2736;
+          --ink: #f4f1e6;
+          --ink-soft: #a9c0c9;
+          --line: #214455;
+          --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Nunito", system-ui, -apple-system, sans-serif;
+        background:
+          radial-gradient(var(--bg-dot) 1.6px, transparent 1.7px) 0 0 / 26px 26px,
+          var(--bg);
+        color: var(--ink);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-tap-highlight-color: transparent;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 22px 18px 34px;
+      }
+
+      /* ---------- Header ---------- */
+      .top {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+      h1 {
+        font-family: "Fredoka", "Nunito", sans-serif;
+        font-size: clamp(2rem, 5.4vw, 3.2rem);
+        line-height: 1.02;
+        margin: 0 0 6px;
+        letter-spacing: 0.01em;
+      }
+      h1 .accent { color: var(--coral); }
+      .subtitle {
+        margin: 0;
+        font-size: 1.02rem;
+        font-weight: 700;
+        color: var(--ink-soft);
+        max-width: 34rem;
+      }
+      .best {
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 16px;
+        padding: 10px 18px;
+        text-align: center;
+        min-width: 132px;
+      }
+      .best small {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+      .best strong {
+        font-family: "Fredoka", sans-serif;
+        font-size: 1.7rem;
+        line-height: 1.1;
+        color: var(--mint);
+      }
+
+      /* ---------- Layout ---------- */
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 18px;
+        align-items: start;
+      }
+      @media (max-width: 860px) {
+        .layout { grid-template-columns: minmax(0, 1fr); }
+      }
+
+      .game-card {
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 24px;
+        padding: 14px;
+        box-shadow: var(--shadow);
+      }
+
+      /* ---------- HUD ---------- */
+      .hud {
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .hud-box {
+        background: var(--card-soft);
+        border: 2px solid var(--line);
+        border-radius: 14px;
+        padding: 6px 14px 8px;
+        min-width: 96px;
+      }
+      .hud-box small {
+        display: block;
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+      .hud-box .value {
+        font-family: "Fredoka", sans-serif;
+        font-size: 1.45rem;
+        line-height: 1.15;
+      }
+      .hud-box.combo { flex: 1 1 150px; }
+      .combo-bar {
+        height: 8px;
+        border-radius: 99px;
+        background: var(--line);
+        overflow: hidden;
+        margin-top: 4px;
+      }
+      .combo-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 99px;
+        background: var(--yellow);
+        transition: width 0.18s ease;
+      }
+      .lives {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        padding-top: 2px;
+      }
+      .lives svg { width: 24px; height: 24px; display: block; }
+      .lives .lost { opacity: 0.22; filter: grayscale(1); }
+
+      /* ---------- Stage ---------- */
+      .stage {
+        position: relative;
+        border-radius: 18px;
+        overflow: hidden;
+        border: 3px solid var(--stage-edge);
+        height: clamp(470px, 66vh, 620px);
+        background: #17455c;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      @media (max-width: 560px) {
+        .stage { height: clamp(440px, 62vh, 560px); }
+        .game-card { padding: 10px; border-radius: 20px; }
+        .wrap { padding: 16px 12px 28px; }
+        .hud-box { min-width: 80px; padding: 5px 11px 7px; }
+      }
+      canvas#game {
+        display: block;
+        width: 100%;
+        height: 100%;
+        outline: none;
+        cursor: grab;
+      }
+      canvas#game:active { cursor: grabbing; }
+      canvas#game:focus-visible { box-shadow: inset 0 0 0 3px var(--yellow); }
+
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        background: rgba(8, 30, 42, 0.45);
+        transition: opacity 0.22s ease;
+      }
+      .overlay.hidden { opacity: 0; pointer-events: none; }
+      .overlay-card {
+        background: #fffaf0;
+        color: #14313d;
+        border: 3px solid #0d2b3a;
+        border-radius: 22px;
+        box-shadow: 0 10px 0 rgba(8, 30, 42, 0.55);
+        max-width: 430px;
+        width: 100%;
+        text-align: center;
+        padding: 24px 24px 20px;
+      }
+      .overlay-card h2 {
+        font-family: "Fredoka", sans-serif;
+        font-size: clamp(1.55rem, 5vw, 2.1rem);
+        margin: 0 0 8px;
+        line-height: 1.1;
+      }
+      .overlay-card p {
+        margin: 0 0 14px;
+        font-weight: 700;
+        color: #47616c;
+        line-height: 1.45;
+      }
+      .overlay-stats {
+        display: none;
+        justify-content: center;
+        gap: 22px;
+        margin: 4px 0 16px;
+      }
+      .overlay-stats.show { display: flex; }
+      .overlay-stats div small {
+        display: block;
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #7b939d;
+      }
+      .overlay-stats div strong {
+        font-family: "Fredoka", sans-serif;
+        font-size: 1.5rem;
+      }
+      .play-btn {
+        font-family: "Fredoka", sans-serif;
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #fff;
+        background: var(--coral);
+        border: 3px solid #0d2b3a;
+        border-radius: 99px;
+        padding: 12px 38px;
+        min-height: 54px;
+        cursor: pointer;
+        box-shadow: 0 5px 0 #0d2b3a;
+        transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+      }
+      .play-btn:hover { background: var(--coral-dark); }
+      .play-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #0d2b3a; }
+      .overlay-hint {
+        margin: 14px 0 0 !important;
+        font-size: 0.86rem;
+      }
+      kbd {
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        background: #eef3f0;
+        border: 1.5px solid #c4d4cd;
+        border-bottom-width: 3px;
+        border-radius: 6px;
+        padding: 0 6px;
+        font-size: 0.82em;
+      }
+
+      .toast {
+        position: absolute;
+        top: 14px;
+        left: 50%;
+        transform: translate(-50%, -8px);
+        background: #fffaf0;
+        color: #14313d;
+        border: 2.5px solid #0d2b3a;
+        border-radius: 99px;
+        padding: 7px 18px;
+        font-weight: 900;
+        font-size: 0.95rem;
+        white-space: nowrap;
+        max-width: calc(100% - 24px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+      /* ---------- Controls ---------- */
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .ctrl-btn {
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        font-size: 0.95rem;
+        color: var(--ink);
+        background: var(--card-soft);
+        border: 2px solid var(--line);
+        border-radius: 99px;
+        padding: 9px 18px;
+        min-height: 44px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .ctrl-btn:hover { border-color: var(--mint); }
+      .ctrl-btn svg { width: 18px; height: 18px; }
+      .controls .hint {
+        margin-left: auto;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--ink-soft);
+      }
+      @media (max-width: 560px) {
+        .controls .hint { display: none; }
+      }
+
+      /* ---------- Side panels ---------- */
+      aside { display: grid; gap: 18px; }
+      .panel {
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 20px;
+        padding: 16px 18px;
+      }
+      .panel h3 {
+        font-family: "Fredoka", sans-serif;
+        font-size: 1.15rem;
+        margin: 0 0 12px;
+      }
+      .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+      .legend li { display: flex; gap: 12px; align-items: center; }
+      .legend .icon {
+        flex: 0 0 42px;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: var(--card-soft);
+        border: 2px solid var(--line);
+        display: grid;
+        place-items: center;
+      }
+      .legend .icon svg { width: 26px; height: 26px; }
+      .legend b { display: block; font-size: 0.97rem; }
+      .legend span { font-size: 0.88rem; font-weight: 700; color: var(--ink-soft); }
+
+      .goals { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+      .goals li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        font-size: 0.95rem;
+      }
+      .goals .dot {
+        flex: 0 0 24px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 2.5px solid var(--line);
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-size: 0.8rem;
+        font-weight: 900;
+      }
+      .goals li.done { color: var(--mint); }
+      .goals li.done .dot { background: var(--mint); border-color: var(--mint); }
+      .goals .progress {
+        margin-left: auto;
+        font-family: "Fredoka", sans-serif;
+        color: var(--ink-soft);
+      }
+      .goals li.done .progress { color: var(--mint); }
+
+      .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+      .log li {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: var(--ink-soft);
+        background: var(--card-soft);
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        padding: 8px 12px;
+        line-height: 1.35;
+      }
+      .log li b { color: var(--ink); }
+
+      footer {
+        margin-top: 20px;
+        text-align: center;
+        font-weight: 700;
+        font-size: 0.9rem;
+        color: var(--ink-soft);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .overlay, .toast, .combo-fill, .play-btn { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div>
+          <h1>Acchiappa <span class="accent">il telefono!</span></h1>
+          <p class="subtitle">
+            I telefoni piovono dal cielo e Dino ha solo un cuscino.
+            Acchiappali tutti, schiva le incudini e non farne cadere
+            nemmeno uno sul marmo.
+          </p>
+        </div>
+        <div class="best">
+          <small>Record</small>
+          <strong id="bestScore">0</strong>
+        </div>
+      </header>
+
+      <div class="layout">
+        <section class="game-card" aria-label="Gioco">
+          <div class="hud">
+            <div class="hud-box">
+              <small>Punti</small>
+              <div class="value" id="scoreValue">0</div>
+            </div>
+            <div class="hud-box">
+              <small>Livello</small>
+              <div class="value" id="levelValue">1</div>
+            </div>
+            <div class="hud-box combo">
+              <small>Combo <span id="comboValue">×0</span></small>
+              <div class="combo-bar"><div class="combo-fill" id="comboFill"></div></div>
+            </div>
+            <div class="hud-box">
+              <small>Vite</small>
+              <div class="lives" id="livesBox" aria-label="Vite rimaste"></div>
+            </div>
+          </div>
+
+          <div class="stage" id="stage">
+            <canvas id="game" tabindex="0" aria-label="Area di gioco: muovi Dino con il dito, il mouse o le frecce per acchiappare i telefoni che cadono"></canvas>
+            <div class="toast" id="toast" aria-live="polite"></div>
+            <div class="overlay" id="overlay">
+              <div class="overlay-card">
+                <h2 id="overlayTitle">Pronto, Samuel?</h2>
+                <p id="overlayText">
+                  Muovi Dino a destra e sinistra e acchiappa i telefoni
+                  con il cuscino. Quello dorato vale 50 punti, il cuore
+                  ti ridà una vita… e l'incudine? L'incudine si schiva.
+                </p>
+                <div class="overlay-stats" id="overlayStats">
+                  <div><small>Punti</small><strong id="statScore">0</strong></div>
+                  <div><small>Acchiappati</small><strong id="statCaught">0</strong></div>
+                  <div><small>Combo max</small><strong id="statCombo">0</strong></div>
+                </div>
+                <button class="play-btn" id="playBtn" type="button">Gioca</button>
+                <p class="overlay-hint">
+                  Trascina con dito o mouse, oppure usa <kbd>←</kbd> <kbd>→</kbd>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="ctrl-btn" id="pauseBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+              <span>Pausa</span>
+            </button>
+            <button class="ctrl-btn" id="soundBtn" type="button" aria-pressed="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.6V5.4L7.5 9.5H4z"/><path d="M15 9.2a4 4 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17.5 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span>Suoni on</span>
+            </button>
+            <button class="ctrl-btn" id="restartBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v4h-4"/></svg>
+              <span>Ricomincia</span>
+            </button>
+            <span class="hint">Spazio = pausa · le frecce muovono Dino</span>
+          </div>
+        </section>
+
+        <aside>
+          <section class="panel" aria-label="Cosa cade dal cielo">
+            <h3>Cosa cade dal cielo</h3>
+            <ul class="legend">
+              <li>
+                <span class="icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.6" fill="#2b7bbb"/><rect x="8.6" y="5" width="6.8" height="13" rx="1" fill="#bfe6f5"/><circle cx="12" cy="19.6" r="1" fill="#bfe6f5"/></svg>
+                </span>
+                <div><b>Telefono</b><span>+10 punti. Acchiappalo col cuscino.</span></div>
+              </li>
+              <li>
+                <span class="icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.6" fill="#f2a81d"/><rect x="8.6" y="5" width="6.8" height="13" rx="1" fill="#ffe9ad"/><path d="M18.6 2.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="#ffc53d"/></svg>
+                </span>
+                <div><b>Telefono dorato</b><span>+50 punti, ma cade in fretta.</span></div>
+              </li>
+              <li>
+                <span class="icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15 3.5 9.3A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8.5 2.7C20.5 15 12 20.5 12 20.5z" fill="#ff5a76"/></svg>
+                </span>
+                <div><b>Cuore</b><span>Ti ridà una vita (massimo 5).</span></div>
+              </li>
+              <li>
+                <span class="icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h13l5-2.5c.8 3.4-.6 5.4-3.4 6.2H13v3h3v4H8v-4h3v-3H6.5C4 11.7 3 10 3 8z" fill="#5b7183"/></svg>
+                </span>
+                <div><b>Incudine</b><span>Schivala: se la prendi, perdi una vita.</span></div>
+              </li>
+            </ul>
+          </section>
+
+          <section class="panel" aria-label="Obiettivi">
+            <h3>Obiettivi della partita</h3>
+            <ul class="goals">
+              <li id="goalCatch"><span class="dot"></span>Acchiappa 15 telefoni<span class="progress" id="goalCatchP">0/15</span></li>
+              <li id="goalCombo"><span class="dot"></span>Fai una combo da 8<span class="progress" id="goalComboP">0/8</span></li>
+              <li id="goalGold"><span class="dot"></span>Prendi un telefono dorato<span class="progress" id="goalGoldP">0/1</span></li>
+            </ul>
+          </section>
+
+          <section class="panel" aria-label="Cronaca delle cadute">
+            <h3>Cronaca delle cadute</h3>
+            <ul class="log" id="log">
+              <li><b>Dino è pronto</b> col cuscino in mano. Il pavimento di marmo osserva, in silenzio.</li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+
+      <footer>
+        Nessun telefono è stato danneggiato: a quanto pare, cadono su ferro,
+        acciaio e marmo… e non si rompono mai.
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var stage = document.getElementById("stage");
+        var canvas = document.getElementById("game");
+        var ctx = canvas.getContext("2d");
+        var overlay = document.getElementById("overlay");
+        var overlayTitle = document.getElementById("overlayTitle");
+        var overlayText = document.getElementById("overlayText");
+        var overlayStats = document.getElementById("overlayStats");
+        var playBtn = document.getElementById("playBtn");
+        var toast = document.getElementById("toast");
+        var scoreValue = document.getElementById("scoreValue");
+        var levelValue = document.getElementById("levelValue");
+        var comboValue = document.getElementById("comboValue");
+        var comboFill = document.getElementById("comboFill");
+        var livesBox = document.getElementById("livesBox");
+        var bestScoreEl = document.getElementById("bestScore");
+        var logEl = document.getElementById("log");
+        var pauseBtn = document.getElementById("pauseBtn");
+        var soundBtn = document.getElementById("soundBtn");
+        var restartBtn = document.getElementById("restartBtn");
+
+        var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var FLOOR_H = 54;
+        var W = 640, H = 520;
+        var state = "ready"; // ready | playing | paused | over
+        var score = 0, best = 0, lives = 3, level = 1;
+        var combo = 0, bestCombo = 0, caught = 0, goldCaught = 0;
+        var items = [], particles = [], popups = [], fallen = [];
+        var spawnTimer = 0, shake = 0, stunTimer = 0, squashTimer = 0;
+        var time = 0, toastTimer = null;
+        var soundOn = true, audioCtx = null;
+        var keys = { left: false, right: false };
+
+        var player = { x: 320, targetX: 320, vx: 0, w: 118 };
+        var PHONE_COLORS = ["#2b7bbb", "#17a398", "#ff6b4a", "#7c5cd6", "#e05299", "#3f9e4d"];
+        var MISS_MSGS = [
+          "Caduto sul marmo… intatto!",
+          "Preso di angolo: niente, zero graffi.",
+          "Sbam sull'acciaio. Il telefono ride.",
+          "Un metro di caduta e neanche una crepa.",
+          "Il pavimento ha perso. Di nuovo."
+        ];
+        var CATCH_MSGS = [
+          "Preso al volo!",
+          "Cuscino 1, gravità 0.",
+          "Che riflessi, Dino!",
+          "Salvato in extremis!"
+        ];
+
+        /* ---------- sizing ---------- */
+        function resize() {
+          var rect = stage.getBoundingClientRect();
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          W = Math.max(300, rect.width);
+          H = Math.max(380, rect.height);
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          player.x = clamp(player.x, 60, W - 60);
+          player.targetX = clamp(player.targetX, 60, W - 60);
+        }
+        function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+        function rand(a, b) { return a + Math.random() * (b - a); }
+        if ("ResizeObserver" in window) new ResizeObserver(resize).observe(stage);
+        window.addEventListener("resize", resize);
+        resize();
+        player.x = player.targetX = W / 2;
+
+        /* ---------- audio ---------- */
+        function ensureAudio() {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        }
+        function tone(freq, dur, type, vol, delay, slideTo) {
+          if (!soundOn || !audioCtx) return;
+          var t0 = audioCtx.currentTime + (delay || 0);
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = type || "sine";
+          osc.frequency.setValueAtTime(freq, t0);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+          gain.gain.setValueAtTime(vol || 0.12, t0);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        }
+        function sfx(name) {
+          if (!soundOn) return;
+          ensureAudio();
+          if (name === "catch") {
+            var base = 520 + Math.min(combo, 12) * 35;
+            tone(base, 0.12, "sine", 0.14);
+            tone(base * 1.5, 0.16, "sine", 0.12, 0.06);
+          } else if (name === "gold") {
+            tone(784, 0.14, "triangle", 0.15);
+            tone(988, 0.14, "triangle", 0.15, 0.08);
+            tone(1319, 0.24, "triangle", 0.16, 0.16);
+          } else if (name === "heart") {
+            tone(659, 0.16, "sine", 0.14);
+            tone(880, 0.26, "sine", 0.14, 0.1);
+          } else if (name === "miss") {
+            tone(160, 0.28, "triangle", 0.18, 0, 70);
+          } else if (name === "anvil") {
+            tone(220, 0.3, "square", 0.08, 0, 110);
+            tone(1244, 0.18, "square", 0.05);
+          } else if (name === "level") {
+            tone(523, 0.14, "triangle", 0.15);
+            tone(659, 0.14, "triangle", 0.15, 0.1);
+            tone(784, 0.26, "triangle", 0.16, 0.2);
+          } else if (name === "over") {
+            tone(392, 0.25, "triangle", 0.15);
+            tone(330, 0.25, "triangle", 0.15, 0.22);
+            tone(262, 0.45, "triangle", 0.15, 0.44);
+          }
+        }
+
+        /* ---------- HUD / log / goals ---------- */
+        var heartSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15 3.5 9.3A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8.5 2.7C20.5 15 12 20.5 12 20.5z" fill="#ff5a76"/></svg>';
+        function renderLives() {
+          var html = "";
+          for (var i = 0; i < 5; i++) {
+            html += '<span class="' + (i < lives ? "" : "lost") + '">' + heartSVG + "</span>";
+          }
+          livesBox.innerHTML = html;
+          livesBox.setAttribute("aria-label", lives + " vite rimaste");
+        }
+        function renderHUD() {
+          scoreValue.textContent = score;
+          levelValue.textContent = level;
+          comboValue.textContent = "×" + combo;
+          comboFill.style.width = Math.min(100, combo * 10) + "%";
+          bestScoreEl.textContent = best;
+          renderLives();
+          updateGoal("goalCatch", "goalCatchP", caught, 15);
+          updateGoal("goalCombo", "goalComboP", bestCombo, 8);
+          updateGoal("goalGold", "goalGoldP", goldCaught, 1);
+        }
+        function updateGoal(liId, pId, val, target) {
+          var li = document.getElementById(liId);
+          var p = document.getElementById(pId);
+          var done = val >= target;
+          li.classList.toggle("done", done);
+          li.querySelector(".dot").textContent = done ? "✓" : "";
+          p.textContent = Math.min(val, target) + "/" + target;
+        }
+        function addLog(html) {
+          var li = document.createElement("li");
+          li.innerHTML = html;
+          logEl.insertBefore(li, logEl.firstChild);
+          while (logEl.children.length > 5) logEl.removeChild(logEl.lastChild);
+        }
+        function showToast(msg, ms) {
+          toast.textContent = msg;
+          toast.classList.add("show");
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toast.classList.remove("show"); }, ms || 1700);
+        }
+
+        /* ---------- game flow ---------- */
+        function resetGame() {
+          score = 0; lives = 3; level = 1;
+          combo = 0; bestCombo = 0; caught = 0; goldCaught = 0;
+          items = []; particles = []; popups = []; fallen = [];
+          spawnTimer = 350; shake = 0; stunTimer = 0;
+          player.x = player.targetX = W / 2;
+          renderHUD();
+        }
+        function startGame() {
+          ensureAudio();
+          resetGame();
+          state = "playing";
+          overlay.classList.add("hidden");
+          pauseBtn.querySelector("span").textContent = "Pausa";
+          addLog("<b>Si comincia!</b> I telefoni iniziano a piovere dal cielo.");
+          canvas.focus({ preventScroll: true });
+        }
+        function gameOver() {
+          state = "over";
+          if (score > best) best = score;
+          sfx("over");
+          var verdict;
+          if (score >= 600) verdict = "Leggendario. La gravità ha chiesto pietà, ma Dino non ne ha avuta.";
+          else if (score >= 350) verdict = "Grande partita! Il marmo è rimasto a bocca asciutta.";
+          else if (score >= 150) verdict = "Niente male. Qualche telefono è caduto… ma tanto non si rompono mai.";
+          else verdict = "Partita breve, ma tranquillo: i telefoni sono tutti intatti. Dino un po' meno.";
+          overlayTitle.textContent = "Fine della pioggia!";
+          overlayText.textContent = verdict;
+          document.getElementById("statScore").textContent = score;
+          document.getElementById("statCaught").textContent = caught;
+          document.getElementById("statCombo").textContent = "×" + bestCombo;
+          overlayStats.classList.add("show");
+          playBtn.textContent = "Rigioca";
+          overlay.classList.remove("hidden");
+          addLog("<b>Partita finita:</b> " + score + " punti, " + caught + " telefoni acchiappati.");
+          renderHUD();
+        }
+        function togglePause() {
+          if (state === "playing") {
+            state = "paused";
+            pauseBtn.querySelector("span").textContent = "Riprendi";
+            showToast("Pausa. Dino prende fiato.", 1400);
+          } else if (state === "paused") {
+            state = "playing";
+            pauseBtn.querySelector("span").textContent = "Pausa";
+          }
+        }
+        playBtn.addEventListener("click", startGame);
+        pauseBtn.addEventListener("click", function () { ensureAudio(); togglePause(); });
+        restartBtn.addEventListener("click", startGame);
+        soundBtn.addEventListener("click", function () {
+          soundOn = !soundOn;
+          soundBtn.querySelector("span").textContent = soundOn ? "Suoni on" : "Suoni off";
+          soundBtn.setAttribute("aria-pressed", String(soundOn));
+          if (soundOn) { ensureAudio(); sfx("heart"); }
+        });
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden && state === "playing") togglePause();
+        });
+
+        /* ---------- input ---------- */
+        function pointerToX(e) {
+          var rect = canvas.getBoundingClientRect();
+          return clamp(e.clientX - rect.left, 60, W - 60);
+        }
+        var pointerDown = false;
+        canvas.addEventListener("pointerdown", function (e) {
+          pointerDown = true;
+          canvas.setPointerCapture(e.pointerId);
+          player.targetX = pointerToX(e);
+          ensureAudio();
+        });
+        canvas.addEventListener("pointermove", function (e) {
+          if (e.pointerType === "mouse" || pointerDown) player.targetX = pointerToX(e);
+        });
+        canvas.addEventListener("pointerup", function () { pointerDown = false; });
+        canvas.addEventListener("pointercancel", function () { pointerDown = false; });
+
+        window.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { keys.left = true; e.preventDefault(); }
+          else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { keys.right = true; e.preventDefault(); }
+          else if (e.key === " " || e.key === "Spacebar") {
+            e.preventDefault();
+            if (state === "ready" || state === "over") startGame();
+            else togglePause();
+          } else if (e.key === "p" || e.key === "P") togglePause();
+        });
+        window.addEventListener("keyup", function (e) {
+          if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+          if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+        });
+
+        /* ---------- spawning & effects ---------- */
+        function spawnItem() {
+          var roll = Math.random();
+          var anvilChance = Math.min(0.16, 0.09 + level * 0.01);
+          var type = "phone";
+          if (roll < anvilChance) type = "anvil";
+          else if (roll < anvilChance + 0.07) type = "gold";
+          else if (roll < anvilChance + 0.12) type = "heart";
+          var speed = 175 + level * 26 + rand(0, 85);
+          if (type === "gold") speed *= 1.28;
+          if (type === "anvil") speed *= 1.12;
+          if (type === "heart") speed *= 0.85;
+          items.push({
+            type: type,
+            x: rand(42, W - 42),
+            y: -46,
+            vy: speed,
+            rot: rand(-0.5, 0.5),
+            vr: rand(-1.6, 1.6),
+            wobble: rand(0, Math.PI * 2),
+            color: PHONE_COLORS[Math.floor(Math.random() * PHONE_COLORS.length)]
+          });
+        }
+        function burst(x, y, color, n) {
+          if (reducedMotion) n = Math.min(n, 4);
+          for (var i = 0; i < n; i++) {
+            var a = rand(0, Math.PI * 2), sp = rand(40, 220);
+            particles.push({
+              x: x, y: y,
+              vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 70,
+              life: rand(0.35, 0.7), age: 0,
+              r: rand(2.5, 5.5), color: color
+            });
+          }
+        }
+        function popup(x, y, text, color) {
+          popups.push({ x: x, y: y, text: text, color: color, age: 0 });
+        }
+        function cushionY() { return H - FLOOR_H - 108; }
+
+        function catchItem(it) {
+          var cy = cushionY();
+          if (it.type === "anvil") {
+            lives--; combo = 0; stunTimer = 0.75;
+            if (!reducedMotion) shake = 9;
+            burst(it.x, cy, "#9fb4c0", 16);
+            popup(it.x, cy - 26, "AHI!", "#ff6b4a");
+            sfx("anvil");
+            showToast("L'incudine no! Dino è stordito.");
+            addLog("<b>Incudine presa in pieno.</b> Dino vede le stelline.");
+          } else if (it.type === "heart") {
+            combo++;
+            if (lives < 5) { lives++; popup(it.x, cy - 26, "+1 vita", "#ff5a76"); }
+            else { score += 30; popup(it.x, cy - 26, "+30", "#ff5a76"); }
+            burst(it.x, cy, "#ff8fab", 14);
+            sfx("heart");
+            addLog("<b>Cuore acchiappato:</b> Dino si sente già meglio.");
+          } else {
+            combo++; caught++;
+            var base = it.type === "gold" ? 50 : 10;
+            var bonus = combo >= 5 ? Math.floor(combo / 5) * 5 : 0;
+            var pts = base + bonus;
+            score += pts;
+            squashTimer = 0.18;
+            popup(it.x, cy - 26, "+" + pts, it.type === "gold" ? "#ffc53d" : "#ffffff");
+            burst(it.x, cy, it.type === "gold" ? "#ffc53d" : "#7fe3d4", it.type === "gold" ? 22 : 12);
+            if (it.type === "gold") {
+              goldCaught++;
+              sfx("gold");
+              showToast("Telefono dorato! +50 punti");
+              addLog("<b>Telefono dorato acchiappato!</b> Dino brilla di orgoglio.");
+            } else {
+              sfx("catch");
+              if (combo > 0 && combo % 10 === 0) {
+                showToast("Combo ×" + combo + "! " + CATCH_MSGS[Math.floor(Math.random() * CATCH_MSGS.length)]);
+              }
+            }
+            var newLevel = Math.floor(caught / 10) + 1;
+            if (newLevel > level) {
+              level = newLevel;
+              sfx("level");
+              showToast("Livello " + level + ": pioggia più fitta!");
+              addLog("<b>Livello " + level + ".</b> I telefoni accelerano.");
+            }
+          }
+          if (combo > bestCombo) bestCombo = combo;
+          if (score > best) best = score;
+          renderHUD();
+          if (lives <= 0) gameOver();
+        }
+
+        function missItem(it) {
+          var floorY = H - FLOOR_H;
+          if (it.type === "anvil") {
+            score += 5;
+            popup(it.x, floorY - 14, "+5 schivata", "#bfe6f5");
+            burst(it.x, floorY, "#c9d6dd", 10);
+            if (score > best) best = score;
+            renderHUD();
+            return;
+          }
+          if (it.type === "heart") {
+            addLog("Il cuore è rotolato via. Peccato.");
+            return;
+          }
+          lives--; combo = 0;
+          if (!reducedMotion) shake = 6;
+          sfx("miss");
+          fallen.push({
+            x: it.x, y: floorY - 8, vy: -rand(120, 190), vx: rand(-70, 70),
+            rot: it.rot, vr: rand(-6, 6), color: it.type === "gold" ? "#f2a81d" : it.color, age: 0
+          });
+          var msg = MISS_MSGS[Math.floor(Math.random() * MISS_MSGS.length)];
+          showToast(msg);
+          addLog("<b>Telefono caduto.</b> " + msg + " Però perdi una vita.");
+          renderHUD();
+          if (lives <= 0) gameOver();
+        }
+
+        /* ---------- update ---------- */
+        function update(dt) {
+          time += dt;
+          if (shake > 0) shake = Math.max(0, shake - dt * 26);
+          if (squashTimer > 0) squashTimer -= dt;
+          if (stunTimer > 0) stunTimer -= dt;
+
+          // player movement
+          var prevX = player.x;
+          if (state === "playing" && stunTimer <= 0) {
+            var keySpeed = 560;
+            if (keys.left) player.targetX -= keySpeed * dt;
+            if (keys.right) player.targetX += keySpeed * dt;
+            player.targetX = clamp(player.targetX, 60, W - 60);
+            var dx = player.targetX - player.x;
+            player.x += dx * Math.min(1, dt * 14);
+          } else if (state === "ready" || state === "over") {
+            player.x = W / 2 + Math.sin(time * 0.9) * Math.min(70, W * 0.12);
+            player.targetX = player.x;
+          }
+          player.vx = dt > 0 ? (player.x - prevX) / dt : 0;
+
+          if (state === "playing") {
+            spawnTimer -= dt * 1000;
+            if (spawnTimer <= 0) {
+              spawnItem();
+              var base = Math.max(430, 980 - level * 75);
+              spawnTimer = base * rand(0.75, 1.2);
+            }
+            var cy = cushionY();
+            for (var i = items.length - 1; i >= 0; i--) {
+              var it = items[i];
+              it.y += it.vy * dt;
+              it.rot += it.vr * dt;
+              it.wobble += dt * 3;
+              it.x += Math.sin(it.wobble) * 14 * dt;
+              var halfW = it.type === "anvil" ? 30 : 17;
+              var caughtNow =
+                it.y + 20 >= cy - 6 && it.y - 10 <= cy + 16 &&
+                Math.abs(it.x - player.x) < player.w / 2 + halfW * 0.55;
+              if (caughtNow && state === "playing") {
+                items.splice(i, 1);
+                catchItem(it);
+              } else if (it.y > H - FLOOR_H - 6) {
+                items.splice(i, 1);
+                if (state === "playing") missItem(it);
+              }
+            }
+          }
+
+          // fx
+          for (var p = particles.length - 1; p >= 0; p--) {
+            var pt = particles[p];
+            pt.age += dt;
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.vy += 520 * dt;
+            if (pt.age > pt.life) particles.splice(p, 1);
+          }
+          for (var q = popups.length - 1; q >= 0; q--) {
+            popups[q].age += dt;
+            popups[q].y -= 46 * dt;
+            if (popups[q].age > 0.95) popups.splice(q, 1);
+          }
+          for (var f = fallen.length - 1; f >= 0; f--) {
+            var fl = fallen[f];
+            fl.age += dt;
+            fl.vy += 900 * dt;
+            fl.x += fl.vx * dt;
+            fl.y += fl.vy * dt;
+            fl.rot += fl.vr * dt;
+            var ground = H - FLOOR_H - 8;
+            if (fl.y > ground) { fl.y = ground; fl.vy *= -0.42; fl.vx *= 0.7; fl.vr *= 0.6; }
+            if (fl.age > 1.6) fallen.splice(f, 1);
+          }
+        }
+
+        /* ---------- drawing ---------- */
+        function rr(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+
+        function drawScene() {
+          var floorY = H - FLOOR_H;
+          var grad = ctx.createLinearGradient(0, 0, 0, floorY);
+          grad.addColorStop(0, "#123d55");
+          grad.addColorStop(0.65, "#1a5a6b");
+          grad.addColorStop(1, "#1f7268");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, floorY);
+
+          // wall dots
+          ctx.fillStyle = "rgba(255,255,255,0.07)";
+          var step = 46;
+          for (var gx = step / 2; gx < W; gx += step) {
+            for (var gy = step / 2; gy < floorY - 10; gy += step) {
+              ctx.beginPath();
+              ctx.arc(gx + ((gy / step) % 2) * 12, gy, 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // hanging lamps
+          var lampXs = [W * 0.18, W * 0.5, W * 0.82];
+          for (var i = 0; i < lampXs.length; i++) {
+            var lx = lampXs[i];
+            ctx.strokeStyle = "rgba(8,30,42,0.8)";
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 34); ctx.stroke();
+            ctx.fillStyle = "#0d2b3a";
+            ctx.beginPath();
+            ctx.moveTo(lx - 22, 52); ctx.lineTo(lx + 22, 52); ctx.lineTo(lx + 11, 32); ctx.lineTo(lx - 11, 32);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#ffd97a";
+            ctx.beginPath(); ctx.arc(lx, 55, 7, 0, Math.PI * 2); ctx.fill();
+            var glow = ctx.createRadialGradient(lx, 58, 4, lx, 58, 90);
+            glow.addColorStop(0, "rgba(255,213,110,0.20)");
+            glow.addColorStop(1, "rgba(255,213,110,0)");
+            ctx.fillStyle = glow;
+            ctx.beginPath(); ctx.arc(lx, 58, 90, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // sign
+          var signW = Math.min(300, W * 0.62);
+          var signX = (W - signW) / 2;
+          ctx.fillStyle = "rgba(8,30,42,0.55)";
+          rr(signX, 74, signW, 40, 12); ctx.fill();
+          ctx.fillStyle = "#ffe9ad";
+          ctx.font = "600 " + Math.min(19, signW / 15) + "px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(W < 520 ? "LABORATORIO CADUTE" : "LABORATORIO CADUTE · PAVIMENTO IN MARMO", W / 2, 95);
+
+          // marble floor
+          ctx.fillStyle = "#e8e2d4";
+          ctx.fillRect(0, floorY, W, FLOOR_H);
+          ctx.fillStyle = "#d9d0ba";
+          ctx.fillRect(0, floorY, W, 5);
+          ctx.strokeStyle = "rgba(120,110,90,0.35)";
+          ctx.lineWidth = 1.4;
+          var tile = 92;
+          for (var tx = 0; tx <= W; tx += tile) {
+            ctx.beginPath(); ctx.moveTo(tx, floorY); ctx.lineTo(tx - 14, H); ctx.stroke();
+          }
+          ctx.beginPath(); ctx.moveTo(0, floorY + FLOOR_H * 0.55); ctx.lineTo(W, floorY + FLOOR_H * 0.55); ctx.stroke();
+          // marble veins
+          ctx.strokeStyle = "rgba(140,150,155,0.4)";
+          ctx.lineWidth = 1.1;
+          for (var v = 0; v < 7; v++) {
+            var vx = (v * 173 + 60) % Math.max(W, 1);
+            ctx.beginPath();
+            ctx.moveTo(vx, floorY + 8);
+            ctx.bezierCurveTo(vx + 26, floorY + 20, vx - 18, floorY + 32, vx + 34, floorY + FLOOR_H - 6);
+            ctx.stroke();
+          }
+        }
+
+        function drawPhone(x, y, rot, color, gold, scale) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot);
+          ctx.scale(scale || 1, scale || 1);
+          ctx.fillStyle = "rgba(8,30,42,0.25)";
+          rr(-15, -24, 34, 52, 8); ctx.fill();
+          ctx.fillStyle = gold ? "#f2a81d" : color;
+          rr(-17, -27, 34, 54, 8); ctx.fill();
+          ctx.strokeStyle = "#0d2b3a";
+          ctx.lineWidth = 2.4;
+          rr(-17, -27, 34, 54, 8); ctx.stroke();
+          ctx.fillStyle = gold ? "#ffe9ad" : "#cdeefb";
+          rr(-12.5, -20, 25, 38, 4); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.55)";
+          ctx.beginPath();
+          ctx.moveTo(-12.5, 6); ctx.lineTo(2, -20); ctx.lineTo(9, -20); ctx.lineTo(-5.5, 6);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#0d2b3a";
+          ctx.beginPath(); ctx.arc(0, 22.5, 2.6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(-8, -23.5, 1.8, 0, Math.PI * 2); ctx.fill();
+          if (gold) {
+            ctx.fillStyle = "#fff3c4";
+            var tw = 0.7 + Math.sin(time * 9 + x) * 0.3;
+            star(16, -26, 7 * tw);
+            star(-17, 12, 5 * tw);
+          }
+          ctx.restore();
+        }
+        function star(x, y, r) {
+          ctx.beginPath();
+          ctx.moveTo(x, y - r);
+          ctx.quadraticCurveTo(x, y, x + r, y);
+          ctx.quadraticCurveTo(x, y, x, y + r);
+          ctx.quadraticCurveTo(x, y, x - r, y);
+          ctx.quadraticCurveTo(x, y, x, y - r);
+          ctx.fill();
+        }
+        function drawHeart(x, y, rot) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot * 0.5);
+          var pulse = 1 + Math.sin(time * 7) * 0.08;
+          ctx.scale(pulse, pulse);
+          ctx.fillStyle = "#ff5a76";
+          ctx.strokeStyle = "#0d2b3a";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(0, 17);
+          ctx.bezierCurveTo(-24, 2, -17, -18, -7.5, -18);
+          ctx.bezierCurveTo(-2.5, -18, 0, -13, 0, -10);
+          ctx.bezierCurveTo(0, -13, 2.5, -18, 7.5, -18);
+          ctx.bezierCurveTo(17, -18, 24, 2, 0, 17);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.65)";
+          ctx.beginPath(); ctx.ellipse(-8, -8, 4.4, 2.8, -0.6, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        function drawAnvil(x, y, rot) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot * 0.35);
+          ctx.fillStyle = "#5b7183";
+          ctx.strokeStyle = "#0d2b3a";
+          ctx.lineWidth = 2.6;
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(-30, -14);
+          ctx.lineTo(16, -14);
+          ctx.lineTo(34, -22);
+          ctx.quadraticCurveTo(36, -8, 22, -4);
+          ctx.lineTo(8, -2);
+          ctx.lineTo(8, 8);
+          ctx.lineTo(18, 8);
+          ctx.lineTo(18, 20);
+          ctx.lineTo(-18, 20);
+          ctx.lineTo(-18, 8);
+          ctx.lineTo(-8, 8);
+          ctx.lineTo(-8, -2);
+          ctx.lineTo(-22, -4);
+          ctx.quadraticCurveTo(-30, -6, -30, -14);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.35)";
+          ctx.fillRect(-28, -13, 42, 4);
+          ctx.restore();
+        }
+
+        function drawDino() {
+          var floorY = H - FLOOR_H;
+          var x = player.x;
+          var tilt = clamp(player.vx / 1400, -0.16, 0.16);
+          var bob = state === "playing" ? Math.abs(Math.sin(time * 10)) * 2.5 : Math.sin(time * 2.2) * 3;
+          var squash = squashTimer > 0 ? 1 - squashTimer * 0.55 : 1;
+          var baseY = floorY + 6 - bob;
+
+          // shadow
+          ctx.fillStyle = "rgba(60,50,30,0.25)";
+          ctx.beginPath();
+          ctx.ellipse(x, floorY + 16, 58, 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.translate(x, baseY);
+          ctx.rotate(tilt);
+          ctx.scale(2 - squash > 1.12 ? 1.12 : 1 / Math.sqrt(squash), squash);
+
+          var green = "#3fae6a", darkGreen = "#2e8b52", belly = "#dff3d8";
+
+          // tail
+          ctx.fillStyle = green;
+          ctx.strokeStyle = "#0d2b3a";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(-30, -18);
+          ctx.quadraticCurveTo(-66, -10, -72, 2);
+          ctx.quadraticCurveTo(-48, 4, -28, 0);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+
+          // feet
+          ctx.fillStyle = darkGreen;
+          ctx.beginPath(); ctx.ellipse(-24, 0, 17, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(24, 0, 17, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+          // body
+          ctx.fillStyle = green;
+          ctx.beginPath();
+          ctx.ellipse(0, -44, 40, 46, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = belly;
+          ctx.beginPath();
+          ctx.ellipse(0, -32, 24, 30, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // back spikes
+          ctx.fillStyle = "#ffc53d";
+          var spikes = [[-34, -72], [-40, -48], [-38, -24]];
+          for (var s = 0; s < spikes.length; s++) {
+            ctx.beginPath();
+            ctx.moveTo(spikes[s][0], spikes[s][1] - 9);
+            ctx.lineTo(spikes[s][0] - 13, spikes[s][1] + 2);
+            ctx.lineTo(spikes[s][0] + 3, spikes[s][1] + 8);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+          }
+
+          // head
+          ctx.fillStyle = green;
+          ctx.beginPath();
+          ctx.ellipse(4, -102, 34, 30, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          // snout
+          ctx.beginPath();
+          ctx.ellipse(20, -92, 20, 14, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#0d2b3a";
+          ctx.beginPath(); ctx.arc(30, -96, 2.4, 0, Math.PI * 2); ctx.fill();
+
+          // head spikes
+          ctx.fillStyle = "#ffc53d";
+          var hs = [[-16, -126], [2, -133], [20, -126]];
+          for (var h = 0; h < hs.length; h++) {
+            ctx.beginPath();
+            ctx.moveTo(hs[h][0] - 8, hs[h][1] + 8);
+            ctx.lineTo(hs[h][0], hs[h][1] - 8);
+            ctx.lineTo(hs[h][0] + 9, hs[h][1] + 8);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+          }
+
+          // eyes look at nearest falling item
+          var lookX = 0, lookY = -2;
+          var nearest = null, nd = 1e9;
+          for (var i = 0; i < items.length; i++) {
+            var d = Math.abs(items[i].x - x) + Math.max(0, cushionY() - items[i].y);
+            if (d < nd) { nd = d; nearest = items[i]; }
+          }
+          if (nearest) {
+            lookX = clamp((nearest.x - x) / 60, -3.4, 3.4);
+            lookY = clamp((nearest.y - (baseY - 108)) / 90, -3.4, 2.4);
+          }
+          var blink = (time % 3.4) > 3.26;
+          var stunned = stunTimer > 0;
+          drawEye(-8, -108, lookX, lookY, blink, stunned);
+          drawEye(16, -110, lookX, lookY, blink, stunned);
+
+          // cheek + mouth
+          ctx.fillStyle = "rgba(255,140,120,0.75)";
+          ctx.beginPath(); ctx.ellipse(-16, -92, 7, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#0d2b3a";
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          if (stunned) {
+            ctx.arc(24, -84, 4.5, 0, Math.PI * 2);
+          } else {
+            ctx.arc(18, -88, 9, 0.25, Math.PI * 0.75);
+          }
+          ctx.stroke();
+
+          // arms up to cushion
+          ctx.strokeStyle = darkGreen;
+          ctx.lineWidth = 13;
+          ctx.beginPath(); ctx.moveTo(-32, -58); ctx.quadraticCurveTo(-52, -86, -46, -112); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(34, -58); ctx.quadraticCurveTo(54, -86, 48, -112); ctx.stroke();
+          ctx.strokeStyle = "#0d2b3a";
+          ctx.lineWidth = 2.2;
+
+          // cushion
+          var cyLocal = -122;
+          ctx.save();
+          ctx.translate(0, cyLocal);
+          ctx.rotate(clamp(player.vx / 2600, -0.08, 0.08));
+          ctx.fillStyle = "#ff6b4a";
+          ctx.strokeStyle = "#0d2b3a";
+          ctx.lineWidth = 3;
+          rr(-player.w / 2, -13, player.w, 27, 14); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#ff8a6b";
+          rr(-player.w / 2 + 7, -9, player.w - 14, 10, 6); ctx.fill();
+          ctx.strokeStyle = "rgba(13,43,58,0.45)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 5]);
+          rr(-player.w / 2 + 8, -6, player.w - 16, 14, 8); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#e04e2e";
+          ctx.beginPath(); ctx.arc(0, 1, 4.4, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+
+          // hands over cushion ends
+          ctx.fillStyle = green;
+          ctx.strokeStyle = "#0d2b3a";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(-48, -114, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(50, -114, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+          // stun stars
+          if (stunned) {
+            ctx.fillStyle = "#ffc53d";
+            for (var k = 0; k < 3; k++) {
+              var ang = time * 6 + (k * Math.PI * 2) / 3;
+              star(Math.cos(ang) * 30, -140 + Math.sin(ang) * 7, 6);
+            }
+          }
+          ctx.restore();
+        }
+        function drawEye(ex, ey, lookX, lookY, blink, stunned) {
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "#0d2b3a";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.ellipse(ex, ey, 8.5, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (stunned) {
+            ctx.strokeStyle = "#0d2b3a";
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(ex - 4, ey - 4); ctx.lineTo(ex + 4, ey + 4);
+            ctx.moveTo(ex + 4, ey - 4); ctx.lineTo(ex - 4, ey + 4);
+            ctx.stroke();
+          } else if (blink) {
+            ctx.strokeStyle = "#0d2b3a";
+            ctx.lineWidth = 2.4;
+            ctx.beginPath(); ctx.moveTo(ex - 5, ey); ctx.lineTo(ex + 5, ey); ctx.stroke();
+          } else {
+            ctx.fillStyle = "#0d2b3a";
+            ctx.beginPath(); ctx.arc(ex + lookX, ey + lookY, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath(); ctx.arc(ex + lookX + 1.4, ey + lookY - 1.4, 1.4, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        function draw() {
+          ctx.save();
+          if (shake > 0) {
+            ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5);
+          }
+          drawScene();
+
+          var floorY = H - FLOOR_H;
+
+          // idle decorative phones
+          if (state === "ready") {
+            for (var d = 0; d < 3; d++) {
+              var dx = W * (0.2 + d * 0.3);
+              var dy = 185 + Math.sin(time * 1.6 + d * 2.1) * 12;
+              drawPhone(dx, dy, Math.sin(time + d) * 0.35, PHONE_COLORS[d * 2], d === 1, 0.92);
+            }
+          }
+
+          // item shadows + items
+          for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            var t = clamp(1 - (floorY - it.y) / Math.max(H, 1), 0.15, 1);
+            ctx.fillStyle = "rgba(60,50,30," + (0.08 + t * 0.2) + ")";
+            ctx.beginPath();
+            ctx.ellipse(it.x, floorY + 14, 12 + t * 22, 4 + t * 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (it.type === "anvil") drawAnvil(it.x, it.y, it.rot);
+            else if (it.type === "heart") drawHeart(it.x, it.y, it.rot);
+            else drawPhone(it.x, it.y, it.rot, it.color, it.type === "gold", 1);
+          }
+
+          // fallen phones bouncing on marble
+          for (var f = 0; f < fallen.length; f++) {
+            var fl = fallen[f];
+            ctx.globalAlpha = clamp(1.6 - fl.age, 0, 1);
+            drawPhone(fl.x, fl.y, fl.rot, fl.color, fl.color === "#f2a81d", 0.9);
+            ctx.globalAlpha = 1;
+          }
+
+          drawDino();
+
+          // particles
+          for (var p = 0; p < particles.length; p++) {
+            var pt = particles[p];
+            ctx.globalAlpha = clamp(1 - pt.age / pt.life, 0, 1);
+            ctx.fillStyle = pt.color;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          // popups
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          for (var q = 0; q < popups.length; q++) {
+            var pp = popups[q];
+            ctx.globalAlpha = clamp(1 - pp.age / 0.95, 0, 1);
+            ctx.font = "700 24px Fredoka, sans-serif";
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = "rgba(13,43,58,0.85)";
+            ctx.strokeText(pp.text, pp.x, pp.y);
+            ctx.fillStyle = pp.color;
+            ctx.fillText(pp.text, pp.x, pp.y);
+          }
+          ctx.globalAlpha = 1;
+
+          if (state === "paused") {
+            ctx.fillStyle = "rgba(8,30,42,0.45)";
+            ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = "#fffaf0";
+            ctx.font = "700 40px Fredoka, sans-serif";
+            ctx.fillText("Pausa", W / 2, H / 2 - 14);
+            ctx.font = "700 17px Nunito, sans-serif";
+            ctx.fillText("Premi Spazio o il pulsante Riprendi", W / 2, H / 2 + 24);
+          }
+          ctx.restore();
+        }
+
+        /* ---------- main loop ---------- */
+        var last = performance.now();
+        function frame(now) {
+          var dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          update(dt);
+          draw();
+          requestAnimationFrame(frame);
+        }
+        renderHUD();
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
