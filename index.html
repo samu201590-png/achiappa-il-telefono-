@@ -801,7 +801,7 @@
             <div class="toast" id="toast" aria-live="polite"></div>
             <div class="overlay" id="overlay">
               <div class="overlay-card">
-                <h2 id="overlayTitle">Pronto, Samuel?</h2>
+                <h2 id="overlayTitle">Sei pronto?</h2>
                 <p id="overlayText">
                   Muovi Dino a destra e sinistra e acchiappa i telefoni
                   con il cuscino. Se un telefono cade, niente paura:
@@ -858,7 +858,7 @@
               <h3>Area riservata</h3>
             </div>
             <p class="admin-desc">
-              Il Pannello Admin è solo per Samuel. Inserisci il codice segreto
+              Il Pannello Admin è riservato. Inserisci il codice segreto
               per aprirlo: puoi scriverlo tutto in piccolo, tutto in grande
               o come vuoi, va bene lo stesso. Per giocare non serve nessuna
               password: il gioco è libero per tutti!
@@ -999,7 +999,7 @@
                 </span>
                 <div>
                   <b>Protezione anti-hacker attiva</b>
-                  <span>Per giocare non serve nessuna password e il gioco non chiede dati personali: solo il Pannello Admin di Samuel è protetto da codice segreto. La pagina blocca script e contenuti estranei: può caricare solo il suo codice e i caratteri.</span>
+                  <span>Per giocare non serve nessuna password e il gioco non chiede dati personali: solo il Pannello Admin è protetto da codice segreto. La pagina blocca script e contenuti estranei: può caricare solo il suo codice e i caratteri.</span>
                 </div>
               </li>
             </ul>
@@ -1083,7 +1083,7 @@
         var time = 0, toastTimer = null;
         var soundOn = true, audioCtx = null;
         var keys = { left: false, right: false };
-        /* Admin Abuse: evento da 5 minuti di partita, solo per Samuel.
+        /* Admin Abuse: evento da 5 minuti di partita, riservato.
            Il pannello si apre solo col codice segreto, da reinserire
            a ogni apertura; chiudendolo si blocca di nuovo. */
         var ABUSE_DURATION = 300; // 5 minuti
@@ -1092,7 +1092,7 @@
         var abuseUnlimited = false;
         var abuseTimeLeft = ABUSE_DURATION;
         /* Ogni potere e' un interruttore indipendente e parte spento:
-           si accende solo quello che Samuel mette su attivo. */
+           si accende solo quello che l'Admin mette su attivo. */
         var abusePowers = { slow: false, double: false, shield: false };
         var adminUnlocked = false;
         var adminOpen = false;
@@ -1104,7 +1104,7 @@
         var abusePendingDurationSec = 0;
         var scheduleDelaySec = 60;
         /* Il tempo si sceglie a parte dal pulsante Applica evento:
-           0 = senza limite, finche' Samuel preme Torna come prima */
+           0 = senza limite, finche' l'Admin preme Torna come prima */
         var abuseDurationSec = 0;
         var abuseDurationTotal = ABUSE_DURATION;
         var pendingUiTimer = 0;
@@ -1380,8 +1380,8 @@
             return;
           }
           abusePending = false;
-          /* Parte SOLO cio' che Samuel ha messo su Attivo, per il
-             tempo scelto da lui: gli altri restano spenti. */
+          /* Parte SOLO cio' che l'Admin ha messo su Attivo, per il
+             tempo scelto: gli altri restano spenti. */
           activateAbuse(abuseDurationSec, false);
         }
         function activateAbuse(durationSec, fromTimer) {
@@ -1403,7 +1403,7 @@
             addLog("<b>Timer scaduto: l'evento \u00e8 partito</b> (" + chosenText + "), " + durText + ".");
           } else {
             showToast("Applicato: solo " + chosenText + "!", 3000);
-            addLog("<b>Evento applicato da Samuel, " + durText + ":</b> attivo solo " + chosenText + ".");
+            addLog("<b>Evento applicato dall'Admin, " + durText + ":</b> attivo solo " + chosenText + ".");
           }
         }
         function scheduleAbuse() {
@@ -1424,7 +1424,7 @@
           sfx("shield");
           renderAbuse();
           showToast("Timer impostato: parte tra " + formatClock(scheduleDelaySec) + "!", 2400);
-          addLog("<b>Timer di partenza impostato da Samuel:</b> partirà tra " +
+          addLog("<b>Timer di partenza impostato dall'Admin:</b> partirà tra " +
             formatClock(scheduleDelaySec) + ", " + durationLabel(abusePendingDurationSec) +
             ", solo " + chosenPowerLabels().join(" \u00b7 ") + ".");
         }
@@ -1435,11 +1435,11 @@
           sfx("poweroff");
           renderAbuse();
           showToast("Timer annullato.", 1800);
-          addLog("<b>Timer di partenza annullato da Samuel.</b>");
+          addLog("<b>Timer di partenza annullato dall'Admin.</b>");
         }
         function endAbuse(auto) {
           // fermare a mano si può solo dal Pannello Admin sbloccato
-          // col codice di Samuel: dalla barra visibile a tutti no.
+          // col codice segreto: dalla barra visibile a tutti no.
           // (auto = fine naturale dei 5 minuti, senza bisogno di codice)
           if (!auto && !adminUnlocked) return;
           if (!abuseActive && !abusePending) return;
@@ -1461,7 +1461,7 @@
             addLog("<b>Admin Abuse finito.</b> Velocità e regole tornano normali.");
           } else {
             showToast("Tornato come prima!", 2400);
-            addLog("<b>Samuel ha chiuso l'Admin Abuse:</b> tutto come prima.");
+            addLog("<b>Admin Abuse chiuso:</b> tutto come prima.");
           }
         }
         function openAdmin() {
@@ -1535,7 +1535,7 @@
             adminLockError.classList.remove("show");
             renderAbuse();
             sfx("power");
-            showToast("Benvenuto, Admin Samuel!", 1800);
+            showToast("Benvenuto, Admin!", 1800);
             adminPanel.scrollIntoView({
               behavior: reducedMotion ? "auto" : "smooth",
               block: "nearest"
@@ -1709,7 +1709,7 @@
                 burst(player.x, cushionY(), "#ff8fab", 14);
                 sfx("heart");
                 showToast("Potere admin: +1 vita a Dino!", 1800);
-                addLog("<b>Potere admin:</b> Samuel ha dato una vita in più a Dino.");
+                addLog("<b>Potere admin:</b> L'Admin ha dato una vita in più a Dino.");
                 renderHUD();
               } else {
                 showToast("Dino ha già il massimo delle vite (5)!", 1800);
@@ -1717,18 +1717,18 @@
             } else if (action === "gold") {
               spawnItem("gold");
               showToast("Potere admin: telefono dorato in arrivo!", 1800);
-              addLog("<b>Potere admin:</b> Samuel ha fatto cadere un telefono dorato.");
+              addLog("<b>Potere admin:</b> L'Admin ha fatto cadere un telefono dorato.");
             } else if (action === "anvil") {
               spawnItem("anvil", player.x);
               showToast(shieldActive()
                 ? "Prova scudo: incudine in arrivo su Dino!"
                 : "Incudine in arrivo: lo scudo \u00e8 spento, attivalo con l'Admin Abuse!", 2400);
-              addLog("<b>Potere admin:</b> Samuel ha fatto cadere un'incudine di prova" +
+              addLog("<b>Potere admin:</b> L'Admin ha fatto cadere un'incudine di prova" +
                 (shieldActive() ? " per provare lo scudo." : " (scudo spento)."));
             } else if (action === "heart") {
               spawnItem("heart");
               showToast("Potere admin: cuore in arrivo!", 1800);
-              addLog("<b>Potere admin:</b> Samuel ha fatto cadere un cuore.");
+              addLog("<b>Potere admin:</b> L'Admin ha fatto cadere un cuore.");
             }
           });
         }
@@ -2500,7 +2500,7 @@
           ctx.restore();
         }
 
-        /* Dino come nell'immagine di Samuel: cucciolo verde chiaro,
+        /* Dino come nell'immagine scelta: cucciolo verde chiaro,
            testona tonda enorme, occhioni neri lucidi con grandi
            riflessi bianchi, guanciotte rosa, boccuccia piccola a
            forma di w, pancino crema, braccine e gambette corte,
