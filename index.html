@@ -6,10 +6,11 @@
     <meta name="color-scheme" content="light dark" />
     <!-- Protezione anti-hacker: il browser blocca script, contenuti e
          connessioni che non appartengono al gioco. Sono permessi solo
-         il codice di questa pagina e i caratteri di Google Fonts. -->
+         il codice di questa pagina, i caratteri di Google Fonts e il
+         canale ntfy che porta gli eventi Admin a tutti i giocatori. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://ntfy.sh; media-src 'none'; object-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="data:," />
@@ -815,9 +816,10 @@
                   Guarda anche il cielo: appena entri è l'alba, poi
                   piano piano arrivano mezzogiorno, tramonto e sera
                   con luna e stelle, e il giorno ricomincia.
-                  Col pulsante <b>Admin</b> puoi avviare l'Admin Abuse e
-                  scegliere tu quali poteri accendere: telefoni lenti,
-                  punti doppi o scudo, anche uno solo!
+                  Quando l'Admin attiva un evento — telefoni lenti,
+                  punti doppi o scudo — arriva subito a <b>tutti i
+                  giocatori</b>: lo vedi nella barra gialla e lo usi
+                  anche tu, senza aprire niente!
                 </p>
                 <div class="overlay-stats" id="overlayStats">
                   <div><small>Punti</small><strong id="statScore">0</strong></div>
@@ -863,7 +865,7 @@
               o come vuoi, va bene lo stesso. Per giocare non serve nessuna
               password: il gioco è libero per tutti!
             </p>
-            <p class="lock-error" id="adminLockError" aria-live="polite">Codice sbagliato. Riprova!</p>
+            <p class="lock-error" id="adminLockError" aria-live="polite">Hai sbagliato il codice</p>
             <div class="lock-row">
               <input id="adminCode" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Codice segreto" aria-label="Codice segreto del Pannello Admin" />
               <button class="lock-unlock" id="adminUnlockBtn" type="button">Sblocca</button>
@@ -880,7 +882,9 @@
               Tocca <b>«Attiva»</b> solo sull'evento che vuoi: solo quello
               avrà scritto <b>«Attivo»</b> e solo quello partirà. Gli altri
               restano spenti. Poi scegli tu il tempo e premi
-              <b>«Applica evento»</b>.
+              <b>«Applica evento»</b>: partirà <b>per tutti i giocatori</b>,
+              anche sui telefoni dei tuoi amici. Solo tu puoi aprire
+              questo pannello, col codice.
             </p>
             <div class="admin-timer-row">
               <span class="admin-count" id="adminCount" role="timer" aria-label="Tempo rimasto dell'Admin Abuse">—</span>
@@ -951,10 +955,13 @@
               <button type="button" data-admin-action="heart">Cuore ora</button>
               <button type="button" data-admin-action="anvil">Incudine ora (prova lo scudo)</button>
             </div>
+            <p class="admin-note" id="syncStatus">Collegamento con gli altri giocatori: in attesa…</p>
             <p class="admin-note">
-              Aprendo questo pannello la partita va in pausa e chiudendolo riparte;
-              anche il conto alla rovescia si ferma in pausa. Col pulsante
-              «Torna come prima» chiudi l'evento quando vuoi. Ogni volta che riapri il pannello ti chiederà di nuovo il codice segreto.
+              Aprendo questo pannello la tua partita va in pausa e chiudendolo riparte,
+              ma l'evento per tutti va avanti in tempo reale: il conto alla rovescia
+              è uguale per ogni giocatore. Col pulsante «Torna come prima» chiudi
+              l'evento per tutti, quando vuoi tu. Ogni volta che riapri il pannello
+              ti chiederà di nuovo il codice segreto.
             </p>
           </section>
         </section>
@@ -999,7 +1006,7 @@
                 </span>
                 <div>
                   <b>Protezione anti-hacker attiva</b>
-                  <span>Per giocare non serve nessuna password e il gioco non chiede dati personali: solo il Pannello Admin è protetto da codice segreto. La pagina blocca script e contenuti estranei: può caricare solo il suo codice e i caratteri.</span>
+                  <span>Per giocare non serve nessuna password e il gioco non chiede dati personali: solo il Pannello Admin è protetto da codice segreto, e i giochi accettano solo gli eventi firmati da quel pannello. La pagina blocca script e contenuti estranei: l'unica connessione è quella che porta gli eventi Admin a tutti i giocatori.</span>
                 </div>
               </li>
             </ul>
@@ -1108,6 +1115,23 @@
         var abuseDurationSec = 0;
         var abuseDurationTotal = ABUSE_DURATION;
         var pendingUiTimer = 0;
+        /* Evento per tutti: quando l'Admin applica un evento, parte
+           su un canale online gratuito (ntfy, nessun account) e
+           arriva subito a ogni giocatore collegato, anche su altri
+           telefoni. Solo il pannello sbloccato col codice puo'
+           inviare: ogni messaggio e' firmato con la chiave che
+           nasce dal codice e gli altri giochi accettano solo
+           messaggi con firma valida.
+           I tempi sono orari veri (inizio/fine), cosi' il conto alla
+           rovescia e' uguale per tutti. */
+        var SYNC_URL = "https://ntfy.sh/acchiappa-telefono-dino-zdng333la1162k3tndsr";
+        var syncSessionId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+        var adminSignKey = null;
+        var lastStateAt = 0;
+        var syncSeenIds = {};
+        var syncConnected = false;
+        var abuseStartsAt = 0; // orario vero di partenza (timer)
+        var abuseEndsAt = 0;   // orario vero di fine (0 = senza limite)
 
         var player = { x: 320, targetX: 320, vx: 0, w: 118 };
         var PHONE_COLORS = ["#2b7bbb", "#17a398", "#ff6b4a", "#7c5cd6", "#e05299", "#3f9e4d"];
@@ -1380,17 +1404,22 @@
             return;
           }
           abusePending = false;
+          abuseStartsAt = 0;
           /* Parte SOLO cio' che l'Admin ha messo su Attivo, per il
-             tempo scelto: gli altri restano spenti. */
-          activateAbuse(abuseDurationSec, false);
+             tempo scelto: gli altri restano spenti. E parte per
+             tutti i giocatori, non solo su questo telefono. */
+          activateAbuse(abuseDurationSec, false, 0);
+          publishSyncState();
         }
-        function activateAbuse(durationSec, fromTimer) {
+        function activateAbuse(durationSec, fromTimer, endsAt) {
           ensureAudio();
           var wasActive = abuseActive;
           abuseActive = true;
           abuseUnlimited = !durationSec;
           abuseDurationTotal = durationSec || ABUSE_DURATION;
-          abuseTimeLeft = abuseDurationTotal;
+          abuseEndsAt = endsAt || (durationSec ? Date.now() + durationSec * 1000 : 0);
+          abuseTimeLeft = abuseUnlimited ? abuseDurationTotal
+            : Math.max(0, (abuseEndsAt - Date.now()) / 1000);
           if (!wasActive && abusePowers.slow) applySlowToItems(true);
           sfx("power");
           renderAbuse();
@@ -1399,11 +1428,11 @@
           var chosenText = chosen.length ? chosen.join(" \u00b7 ") : "nessun potere scelto";
           var durText = durationLabel(durationSec);
           if (fromTimer) {
-            showToast("\u00c8 ora! Parte solo: " + chosenText + "!", 3000);
-            addLog("<b>Timer scaduto: l'evento \u00e8 partito</b> (" + chosenText + "), " + durText + ".");
+            showToast("\u00c8 ora! Per tutti parte solo: " + chosenText + "!", 3000);
+            addLog("<b>Timer scaduto: l'evento \u00e8 partito per tutti</b> (" + chosenText + "), " + durText + ".");
           } else {
-            showToast("Applicato: solo " + chosenText + "!", 3000);
-            addLog("<b>Evento applicato dall'Admin, " + durText + ":</b> attivo solo " + chosenText + ".");
+            showToast("Applicato per tutti: solo " + chosenText + "!", 3000);
+            addLog("<b>Evento applicato dall'Admin per tutti, " + durText + ":</b> attivo solo " + chosenText + ".");
           }
         }
         function scheduleAbuse() {
@@ -1421,10 +1450,12 @@
           abusePendingLeft = scheduleDelaySec;
           abusePendingTotal = scheduleDelaySec;
           abusePendingDurationSec = abuseDurationSec;
+          abuseStartsAt = Date.now() + scheduleDelaySec * 1000;
           sfx("shield");
           renderAbuse();
-          showToast("Timer impostato: parte tra " + formatClock(scheduleDelaySec) + "!", 2400);
-          addLog("<b>Timer di partenza impostato dall'Admin:</b> partirà tra " +
+          publishSyncState();
+          showToast("Timer impostato per tutti: parte tra " + formatClock(scheduleDelaySec) + "!", 2400);
+          addLog("<b>Timer di partenza impostato dall'Admin per tutti:</b> partirà tra " +
             formatClock(scheduleDelaySec) + ", " + durationLabel(abusePendingDurationSec) +
             ", solo " + chosenPowerLabels().join(" \u00b7 ") + ".");
         }
@@ -1432,21 +1463,26 @@
           if (!adminUnlocked || !abusePending) return;
           abusePending = false;
           abusePendingLeft = 0;
+          abuseStartsAt = 0;
           sfx("poweroff");
           renderAbuse();
-          showToast("Timer annullato.", 1800);
-          addLog("<b>Timer di partenza annullato dall'Admin.</b>");
+          publishSyncOff();
+          showToast("Timer annullato per tutti.", 1800);
+          addLog("<b>Timer di partenza annullato dall'Admin per tutti.</b>");
         }
-        function endAbuse(auto) {
+        function endAbuse(auto, remote) {
           // fermare a mano si può solo dal Pannello Admin sbloccato
           // col codice segreto: dalla barra visibile a tutti no.
-          // (auto = fine naturale dei 5 minuti, senza bisogno di codice)
-          if (!auto && !adminUnlocked) return;
+          // (auto = fine naturale del tempo; remote = l'Admin l'ha
+          // chiuso per tutti da un altro telefono)
+          if (!auto && !remote && !adminUnlocked) return;
           if (!abuseActive && !abusePending) return;
           if (slowActive()) applySlowToItems(false);
           abuseActive = false;
           abuseUnlimited = false;
           abuseTimeLeft = ABUSE_DURATION;
+          abuseStartsAt = 0;
+          abuseEndsAt = 0;
           // «Torna come prima» leva tutti gli eventi, anche un
           // timer di partenza già impostato ma non ancora partito,
           // e spegne tutti i poteri: la prossima volta partono spenti
@@ -1456,12 +1492,13 @@
           sfx("poweroff");
           renderAbuse();
           renderHUD();
+          if (!auto && !remote) publishSyncOff();
           if (auto) {
             showToast("Admin Abuse finito: tutto come prima!", 2600);
             addLog("<b>Admin Abuse finito.</b> Velocità e regole tornano normali.");
           } else {
-            showToast("Tornato come prima!", 2400);
-            addLog("<b>Admin Abuse chiuso:</b> tutto come prima.");
+            showToast("Tornato come prima, per tutti!", 2400);
+            addLog("<b>Admin Abuse chiuso per tutti:</b> tutto come prima.");
           }
         }
         function openAdmin() {
@@ -1488,6 +1525,7 @@
         function closeAdmin() {
           adminOpen = false;
           adminUnlocked = false;
+          adminSignKey = null;
           adminLock.hidden = true;
           adminLock.classList.remove("open");
           adminPanel.hidden = true;
@@ -1510,17 +1548,28 @@
         function tryUnlockAdmin() {
           ensureAudio();
           // Maiuscole e minuscole non contano e gli spazi all'inizio
-          // e alla fine vengono ignorati: "dino", "Dino" e "DINO"
-          // aprono tutti il pannello allo stesso modo.
+          // e alla fine vengono ignorati: il codice si puo' scrivere
+          // tutto in piccolo, tutto in grande o come si vuole.
           var code = adminCodeInput.value.replace(/\s+/g, "").toLowerCase();
-          // il codice non e' scritto in chiaro nella pagina:
-          // confrontiamo solo la sua impronta numerica
-          var hash = 5381;
-          for (var ci = 0; ci < code.length; ci++) {
-            hash = ((hash * 33) + code.charCodeAt(ci)) >>> 0;
+          if (!window.crypto || !crypto.subtle) {
+            adminLockError.classList.add("show");
+            showToast("Questo browser non pu\u00f2 aprire il Pannello Admin in sicurezza.", 3000);
+            return;
           }
-          if (hash === 2090185391) {
+          // Dal codice si ricava la chiave privata di firma: se il
+          // codice e' giusto, la chiave pubblica corrispondente e'
+          // quella scritta nel gioco. Il codice non viene mai
+          // inviato da nessuna parte.
+          deriveAdminSignKey(code).then(function (signKey) {
+            if (!signKey) {
+              adminLockError.classList.add("show");
+              adminCodeInput.value = "";
+              adminCodeInput.focus({ preventScroll: true });
+              sfx("miss");
+              return;
+            }
             adminUnlocked = true;
+            adminSignKey = signKey;
             /* Aprendo il pannello senza un evento in corso (o gia'
                programmato col timer) gli interruttori sono tutti
                spenti: nessuno sembra gia' attivo. */
@@ -1534,18 +1583,408 @@
             adminCodeInput.value = "";
             adminLockError.classList.remove("show");
             renderAbuse();
+            renderSyncStatus();
             sfx("power");
             showToast("Benvenuto, Admin!", 1800);
             adminPanel.scrollIntoView({
               behavior: reducedMotion ? "auto" : "smooth",
               block: "nearest"
             });
-          } else {
+          }).catch(function () {
             adminLockError.classList.add("show");
-            adminCodeInput.value = "";
-            adminCodeInput.focus({ preventScroll: true });
             sfx("miss");
+          });
+        }
+
+        /* ---------- Evento Admin per tutti i giocatori ----------
+           L'Admin (solo lui, col codice) invia l'evento su un
+           canale online gratuito; ogni altro gioco lo riceve e lo
+           applica da solo: barra gialla, poteri e conto alla
+           rovescia uguali per tutti, anche su telefoni diversi.
+           Chi gioca non deve aprire niente e non puo' inviare
+           eventi: i messaggi senza firma valida vengono ignorati. Se internet non risponde, il gioco continua
+           normalmente e l'evento resta solo su questo telefono. */
+        /* Firma degli eventi (ECDSA P-256): la chiave privata nasce
+           dal codice segreto e resta solo in questo telefono; nel
+           gioco c'e' solo la chiave pubblica, con cui ogni altro
+           gioco verifica che l'evento arrivi davvero dal pannello.
+           Ogni messaggio e' firmato singolarmente: copiarlo e
+           rimandarlo non serve, perche' i giochi ignorano gli
+           eventi vecchi o gia' visti. */
+        var ADMIN_PUB_X = "bDB580OiYMTWPhZHXo0Yju7N3f1rK2Xy2P5T8xW7tN0";
+        var ADMIN_PUB_Y = "d7deg6HUiFXskyYTVpDCtlqO7LW8EmKMcjzzrRh9bcg";
+        var P256_P = BigInt("0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff");
+        var P256_N = BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551");
+        var P256_G = [
+          BigInt("0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296"),
+          BigInt("0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5")
+        ];
+        function ecMod(v) { var r = v % P256_P; return r < 0n ? r + P256_P : r; }
+        function ecInv(v) {
+          var e = P256_P - 2n, base = ecMod(v), result = 1n;
+          while (e > 0n) {
+            if (e & 1n) result = (result * base) % P256_P;
+            base = (base * base) % P256_P;
+            e >>= 1n;
           }
+          return result;
+        }
+        function ecAdd(P, Q) {
+          if (!P) return Q;
+          if (!Q) return P;
+          var slope;
+          if (P[0] === Q[0]) {
+            if (ecMod(P[1] + Q[1]) === 0n) return null;
+            slope = ecMod((3n * P[0] * P[0] - 3n) * ecInv(2n * P[1]));
+          } else {
+            slope = ecMod((Q[1] - P[1]) * ecInv(Q[0] - P[0]));
+          }
+          var x = ecMod(slope * slope - P[0] - Q[0]);
+          var y = ecMod(slope * (P[0] - x) - P[1]);
+          return [x, y];
+        }
+        function ecMul(k, P) {
+          var result = null, addend = P;
+          while (k > 0n) {
+            if (k & 1n) result = ecAdd(result, addend);
+            addend = ecAdd(addend, addend);
+            k >>= 1n;
+          }
+          return result;
+        }
+        function b64uFromBigInt(v) {
+          var bytes = new Uint8Array(32);
+          for (var i = 31; i >= 0; i--) {
+            bytes[i] = Number(v & 255n);
+            v >>= 8n;
+          }
+          var bin = "";
+          for (var j = 0; j < 32; j++) bin += String.fromCharCode(bytes[j]);
+          return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        }
+        function b64uToBytes(str) {
+          var b64 = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+          while (b64.length % 4) b64 += "=";
+          var bin = atob(b64);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return bytes;
+        }
+        function deriveAdminSignKey(code) {
+          var enc = new TextEncoder();
+          return crypto.subtle.digest("SHA-256", enc.encode("acchiappa-admin|" + code))
+            .then(function (digest) {
+              var hex = "";
+              var bytes = new Uint8Array(digest);
+              for (var i = 0; i < bytes.length; i++) {
+                hex += ("0" + bytes[i].toString(16)).slice(-2);
+              }
+              var d = BigInt("0x" + hex) % (P256_N - 1n) + 1n;
+              var pub = ecMul(d, P256_G);
+              var x = b64uFromBigInt(pub[0]);
+              var y = b64uFromBigInt(pub[1]);
+              if (x !== ADMIN_PUB_X || y !== ADMIN_PUB_Y) return null;
+              return crypto.subtle.importKey("jwk", {
+                kty: "EC", crv: "P-256", x: x, y: y,
+                d: b64uFromBigInt(d), ext: true
+              }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+            });
+        }
+        var adminVerifyKeyPromise = null;
+        function adminVerifyKey() {
+          if (!adminVerifyKeyPromise) {
+            adminVerifyKeyPromise = crypto.subtle.importKey("jwk", {
+              kty: "EC", crv: "P-256", x: ADMIN_PUB_X, y: ADMIN_PUB_Y, ext: true
+            }, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+          }
+          return adminVerifyKeyPromise;
+        }
+        function canonicalSync(msg) {
+          return JSON.stringify({
+            v: 1,
+            id: String(msg.id || ""),
+            from: String(msg.from || ""),
+            at: Number(msg.at) || 0,
+            type: String(msg.type || ""),
+            active: !!msg.active,
+            pending: !!msg.pending,
+            powers: {
+              slow: !!(msg.powers && msg.powers.slow),
+              double: !!(msg.powers && msg.powers.double),
+              shield: !!(msg.powers && msg.powers.shield)
+            },
+            startsAt: Number(msg.startsAt) || 0,
+            endsAt: Number(msg.endsAt) || 0,
+            durationSec: Number(msg.durationSec) || 0,
+            pendingTotal: Number(msg.pendingTotal) || 0,
+            action: String(msg.action || "")
+          });
+        }
+        function renderSyncStatus() {
+          var el = document.getElementById("syncStatus");
+          if (!el) return;
+          el.textContent = syncConnected
+            ? "Collegamento con gli altri giocatori: attivo. Gli eventi che applichi arrivano a tutti."
+            : "Collegamento con gli altri giocatori: in attesa\u2026 Se non si collega, l'evento parte solo su questo telefono.";
+        }
+        function publishSync(payload) {
+          if (!adminSignKey || !window.fetch || !window.crypto || !crypto.subtle) return;
+          payload.v = 1;
+          payload.id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+          payload.from = syncSessionId;
+          payload.at = Date.now();
+          syncSeenIds[payload.id] = true;
+          if (payload.type === "state" || payload.type === "off") {
+            lastStateAt = payload.at;
+          }
+          var canonical = canonicalSync(payload);
+          var signed = JSON.parse(canonical);
+          crypto.subtle.sign(
+            { name: "ECDSA", hash: "SHA-256" },
+            adminSignKey,
+            new TextEncoder().encode(canonical)
+          ).then(function (signature) {
+            var bytes = new Uint8Array(signature);
+            var bin = "";
+            for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            signed.sig = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+            return fetch(SYNC_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain" },
+              body: JSON.stringify(signed)
+            });
+          }).then(function (res) {
+            syncConnected = !!res.ok;
+            renderSyncStatus();
+            if (!res.ok) {
+              showToast("Non \u00e8 arrivato agli altri: riprova tra un attimo.", 3200);
+            }
+          }).catch(function () {
+            syncConnected = false;
+            renderSyncStatus();
+            showToast("Non \u00e8 arrivato agli altri: controlla internet e riprova.", 3400);
+          });
+        }
+        function publishSyncState() {
+          publishSync({
+            type: "state",
+            active: abuseActive,
+            pending: abusePending,
+            powers: {
+              slow: !!abusePowers.slow,
+              double: !!abusePowers.double,
+              shield: !!abusePowers.shield
+            },
+            startsAt: abuseStartsAt || 0,
+            endsAt: abuseEndsAt || 0,
+            durationSec: abusePending ? abusePendingDurationSec
+              : abuseUnlimited ? 0 : abuseDurationTotal,
+            pendingTotal: abusePendingTotal || 0
+          });
+        }
+        function publishSyncOff() {
+          publishSync({ type: "off" });
+        }
+        function applyRemoteState(msg, silent) {
+          var now = Date.now();
+          if (msg.type === "off" || (!msg.active && !msg.pending)) {
+            if (abuseActive || abusePending) endAbuse(false, true);
+            return;
+          }
+          var powers = {
+            slow: !!(msg.powers && msg.powers.slow),
+            double: !!(msg.powers && msg.powers.double),
+            shield: !!(msg.powers && msg.powers.shield)
+          };
+          var active = !!msg.active, pending = !!msg.pending;
+          var startsAt = Number(msg.startsAt) || 0;
+          var endsAt = Number(msg.endsAt) || 0;
+          var durationSec = Number(msg.durationSec) || 0;
+          if (pending && startsAt && startsAt <= now) {
+            // arrivato in ritardo: l'evento e' gia' partito per tutti
+            pending = false; active = true;
+            endsAt = durationSec ? startsAt + durationSec * 1000 : 0;
+          }
+          if (active && endsAt && endsAt <= now) {
+            if (abuseActive || abusePending) endAbuse(true);
+            return;
+          }
+          var wasSlow = slowActive();
+          var wasPending = abusePending;
+          abusePowers = powers;
+          if (pending) {
+            if (wasSlow) applySlowToItems(false);
+            abuseActive = false;
+            abusePending = true;
+            abuseStartsAt = startsAt || now;
+            abuseEndsAt = 0;
+            abusePendingDurationSec = durationSec;
+            abusePendingTotal = Number(msg.pendingTotal) ||
+              Math.max(1, Math.round((abuseStartsAt - now) / 1000));
+            abusePendingLeft = Math.max(0, (abuseStartsAt - now) / 1000);
+            renderAbuse(); renderHUD();
+            if (!silent && !wasPending) {
+              sfx("shield");
+              showToast("Tra poco parte l'Admin Abuse per tutti: " +
+                chosenPowerLabels().join(" \u00b7 ") + "!", 3000);
+              addLog("<b>L'Admin ha impostato un evento per tutti:</b> parte tra " +
+                formatClock(abusePendingLeft) + ", solo " +
+                chosenPowerLabels().join(" \u00b7 ") + ".");
+            }
+            return;
+          }
+          abusePending = false;
+          abuseStartsAt = 0;
+          abuseActive = true;
+          abuseUnlimited = !durationSec;
+          abuseDurationTotal = durationSec || ABUSE_DURATION;
+          abuseEndsAt = endsAt || (durationSec ? now + durationSec * 1000 : 0);
+          abuseTimeLeft = abuseUnlimited ? abuseDurationTotal
+            : Math.max(0, (abuseEndsAt - now) / 1000);
+          var nowSlow = slowActive();
+          if (nowSlow && !wasSlow) applySlowToItems(true);
+          if (!nowSlow && wasSlow) applySlowToItems(false);
+          renderAbuse(); renderHUD();
+          if (!silent) {
+            sfx("power");
+            showToast("Admin Abuse attivo per tutti: " +
+              chosenPowerLabels().join(" \u00b7 ") + "!", 3000);
+            addLog("<b>Admin Abuse attivo per tutti, " + durationLabel(durationSec) +
+              ":</b> " + chosenPowerLabels().join(" \u00b7 ") + ". Usalo anche tu!");
+          }
+        }
+        function doAdminAction(action, remote) {
+          if (state !== "playing" && state !== "paused") {
+            showToast(remote
+              ? "L'Admin sta usando i poteri: premi Gioca per riceverli anche tu!"
+              : "Avvia prima la partita, poi usa i poteri admin!", 2400);
+            return false;
+          }
+          if (action === "life") {
+            if (lives < 5) {
+              lives++;
+              popup(player.x, cushionY() - 34, "+1 vita", "#ff5a76");
+              burst(player.x, cushionY(), "#ff8fab", 14);
+              sfx("heart");
+              showToast(remote ? "L'Admin ha dato +1 vita a tutti!" : "Potere admin: +1 vita a Dino, e a tutti i giocatori!", 2200);
+              addLog("<b>Potere admin:</b> una vita in pi\u00f9 per tutti i giocatori.");
+              renderHUD();
+            } else if (!remote) {
+              showToast("Dino ha gi\u00e0 il massimo delle vite (5)!", 1800);
+            }
+          } else if (action === "gold") {
+            spawnItem("gold");
+            showToast(remote ? "L'Admin ha fatto cadere un telefono dorato per tutti!" : "Potere admin: telefono dorato in arrivo per tutti!", 2200);
+            addLog("<b>Potere admin:</b> telefono dorato in arrivo per tutti.");
+          } else if (action === "anvil") {
+            spawnItem("anvil", player.x);
+            showToast(shieldActive()
+              ? "Prova scudo: incudine in arrivo su Dino!"
+              : "Incudine in arrivo: lo scudo \u00e8 spento, attivalo con l'Admin Abuse!", 2400);
+            addLog("<b>Potere admin:</b> incudine di prova per tutti" +
+              (shieldActive() ? ", per provare lo scudo." : " (scudo spento)."));
+          } else if (action === "heart") {
+            spawnItem("heart");
+            showToast(remote ? "L'Admin ha fatto cadere un cuore per tutti!" : "Potere admin: cuore in arrivo per tutti!", 2200);
+            addLog("<b>Potere admin:</b> cuore in arrivo per tutti.");
+          }
+          return true;
+        }
+        function handleSyncMessage(msg, silentState) {
+          if (!msg || msg.v !== 1 || !msg.id || syncSeenIds[msg.id]) {
+            return Promise.resolve();
+          }
+          syncSeenIds[msg.id] = true;
+          if (!window.crypto || !crypto.subtle || !msg.sig) return Promise.resolve();
+          return adminVerifyKey().then(function (verifyKey) {
+            return crypto.subtle.verify(
+              { name: "ECDSA", hash: "SHA-256" },
+              verifyKey,
+              b64uToBytes(msg.sig),
+              new TextEncoder().encode(canonicalSync(msg))
+            );
+          }).then(function (valid) {
+            if (!valid || msg.from === syncSessionId) return;
+            var at = Number(msg.at) || 0;
+            if (msg.type === "state" || msg.type === "off") {
+              // niente replay: uno stato vecchio non puo' riaccendere
+              // un evento gia' chiuso, e oltre 12 ore non e' piu' valido
+              if (at <= lastStateAt || Date.now() - at > 12 * 60 * 60 * 1000) return;
+              lastStateAt = at;
+              applyRemoteState(msg, silentState);
+            } else if (msg.type === "power") {
+              // i poteri istantanei valgono solo se sono appena partiti
+              if (Math.abs(Date.now() - at) < 60000) {
+                doAdminAction(msg.action, true);
+              }
+            }
+          }).catch(function () {});
+        }
+        function pollSync(done) {
+          if (!window.fetch) { if (done) done(null); return; }
+          fetch(SYNC_URL + "/json?poll=1&since=12h")
+            .then(function (res) { return res.ok ? res.text() : ""; })
+            .then(function (text) {
+              var lines = text.split("\n");
+              var envelopes = [];
+              for (var i = 0; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                try { envelopes.push(JSON.parse(lines[i])); } catch (e) {}
+              }
+              var lastStateIdx = -1, lastId = null;
+              for (var j = 0; j < envelopes.length; j++) {
+                if (envelopes[j].id) lastId = envelopes[j].id;
+                if (envelopes[j].event === "message") {
+                  try {
+                    var m = JSON.parse(envelopes[j].message);
+                    if (m.type === "state" || m.type === "off") lastStateIdx = j;
+                  } catch (e) {}
+                }
+              }
+              var chain = Promise.resolve();
+              envelopes.forEach(function (envelope, idx) {
+                if (envelope.event !== "message") return;
+                chain = chain.then(function () {
+                  try {
+                    return handleSyncMessage(
+                      JSON.parse(envelope.message), idx !== lastStateIdx);
+                  } catch (e) { return null; }
+                });
+              });
+              chain.then(function () { if (done) done(lastId); });
+            })
+            .catch(function () { if (done) done(null); });
+        }
+        function initSync() {
+          renderSyncStatus();
+          pollSync(function (lastId) {
+            if (!window.EventSource) return;
+            var url = SYNC_URL + "/sse" +
+              (lastId ? "?since=" + encodeURIComponent(lastId) : "");
+            var source = new EventSource(url);
+            source.onopen = function () {
+              syncConnected = true;
+              renderSyncStatus();
+            };
+            source.onmessage = function (e) {
+              syncConnected = true;
+              renderSyncStatus();
+              try {
+                var envelope = JSON.parse(e.data);
+                if (envelope.event === "message") {
+                  handleSyncMessage(JSON.parse(envelope.message), false);
+                }
+              } catch (err) {}
+            };
+            source.onerror = function () {
+              // il browser riprova da solo; intanto il gioco va avanti
+              syncConnected = false;
+              renderSyncStatus();
+            };
+          });
+          document.addEventListener("visibilitychange", function () {
+            if (!document.hidden) pollSync(null);
+          });
         }
 
         /* ---------- game flow ---------- */
@@ -1680,6 +2119,7 @@
             if (abuseActive && key === "slow") applySlowToItems(abusePowers.slow);
             renderAbuse();
             renderHUD();
+            if (abuseActive || abusePending) publishSyncState();
             var powerNames = { slow: "Telefoni lenti", double: "Punti doppi", shield: "Scudo anti-incudine" };
             if (abusePowers[key] && abuseActive) {
               sfx("shield");
@@ -1698,37 +2138,8 @@
             if (!adminUnlocked) return;
             ensureAudio();
             var action = this.getAttribute("data-admin-action");
-            if (state !== "playing" && state !== "paused") {
-              showToast("Avvia prima la partita, poi usa i poteri admin!", 2200);
-              return;
-            }
-            if (action === "life") {
-              if (lives < 5) {
-                lives++;
-                popup(player.x, cushionY() - 34, "+1 vita", "#ff5a76");
-                burst(player.x, cushionY(), "#ff8fab", 14);
-                sfx("heart");
-                showToast("Potere admin: +1 vita a Dino!", 1800);
-                addLog("<b>Potere admin:</b> L'Admin ha dato una vita in più a Dino.");
-                renderHUD();
-              } else {
-                showToast("Dino ha già il massimo delle vite (5)!", 1800);
-              }
-            } else if (action === "gold") {
-              spawnItem("gold");
-              showToast("Potere admin: telefono dorato in arrivo!", 1800);
-              addLog("<b>Potere admin:</b> L'Admin ha fatto cadere un telefono dorato.");
-            } else if (action === "anvil") {
-              spawnItem("anvil", player.x);
-              showToast(shieldActive()
-                ? "Prova scudo: incudine in arrivo su Dino!"
-                : "Incudine in arrivo: lo scudo \u00e8 spento, attivalo con l'Admin Abuse!", 2400);
-              addLog("<b>Potere admin:</b> L'Admin ha fatto cadere un'incudine di prova" +
-                (shieldActive() ? " per provare lo scudo." : " (scudo spento)."));
-            } else if (action === "heart") {
-              spawnItem("heart");
-              showToast("Potere admin: cuore in arrivo!", 1800);
-              addLog("<b>Potere admin:</b> L'Admin ha fatto cadere un cuore.");
+            if (doAdminAction(action, false)) {
+              publishSync({ type: "power", action: action });
             }
           });
         }
@@ -1931,15 +2342,34 @@
         /* ---------- update ---------- */
         function update(dt) {
           time += dt;
+          /* Il tempo dell'evento e' vero e uguale per tutti: va
+             avanti anche in pausa o sulla schermata iniziale. */
           if (abusePending) {
-            abusePendingLeft -= dt;
+            abusePendingLeft = abuseStartsAt
+              ? (abuseStartsAt - Date.now()) / 1000
+              : abusePendingLeft - dt;
             pendingUiTimer += dt;
             if (abusePendingLeft <= 0) {
+              var durAtStart = abusePendingDurationSec;
+              var endsAtStart = abuseStartsAt && durAtStart
+                ? abuseStartsAt + durAtStart * 1000 : 0;
               abusePending = false;
               abusePendingLeft = 0;
-              activateAbuse(abusePendingDurationSec, true);
+              abuseStartsAt = 0;
+              activateAbuse(durAtStart, true, endsAtStart);
             } else if (pendingUiTimer >= 0.25) {
               pendingUiTimer = 0;
+              renderAbuse();
+            }
+          }
+          if (abuseActive && !abuseUnlimited && abuseEndsAt) {
+            abuseTimeLeft = (abuseEndsAt - Date.now()) / 1000;
+            abuseUiTimer += dt;
+            if (abuseTimeLeft <= 0) {
+              abuseTimeLeft = 0;
+              endAbuse(true);
+            } else if (abuseUiTimer >= 0.25) {
+              abuseUiTimer = 0;
               renderAbuse();
             }
           }
@@ -1966,17 +2396,6 @@
           player.vx = dt > 0 ? (player.x - prevX) / dt : 0;
 
           if (state === "playing") {
-            if (abuseActive && !abuseUnlimited) {
-              abuseTimeLeft -= dt;
-              abuseUiTimer += dt;
-              if (abuseTimeLeft <= 0) {
-                abuseTimeLeft = 0;
-                endAbuse(true);
-              } else if (abuseUiTimer >= 0.25) {
-                abuseUiTimer = 0;
-                renderAbuse();
-              }
-            }
             spawnTimer -= dt * 1000;
             if (spawnTimer <= 0) {
               spawnItem();
@@ -2867,6 +3286,7 @@
         }
         renderHUD();
         renderAbuse();
+        initSync();
         requestAnimationFrame(frame);
       })();
     </script>
